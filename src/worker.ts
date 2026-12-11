@@ -54,6 +54,11 @@ const CHIAVE_BOT = 'scelte.bot'
  * un'impostazione del manifest, per lo stesso motivo del menu «Send choices to».
  */
 const CHIAVE_SERVER = 'server.scelto'
+/**
+ * Le preferenze di «platform and model» del riquadro «[ prefs ]», nello storage del plugin: le scrive il pannello
+ * (panel/models.js, `CHIAVE_MODELLI`). Il worker ci legge solo se le etichette sono nascoste.
+ */
+const CHIAVE_MODELLI = 'modelli.preferenze'
 /** Tutti i server abbinati, come li sceglie il menu. */
 const TUTTI_I_SERVER: ServerScelto = { via: '*', nome: '' }
 /** Come finisce, col registro condiviso, il motivo di un invio che forse è arrivato. */
@@ -205,7 +210,7 @@ export function avvia(orca: OrcaWorkerApi, dip: Dipendenze = dipendenzeVere()): 
         const quanti = Math.ceil((comandiARotazione(memoria.grezza?.bots.length ?? 0, 1 + (memoria.grezza?.server?.filter((s) => s.letto).length ?? 0)) * GIRO_CLI_MS) / (imp.secondi * 1000))
         // La coda si legge a ogni giro: gli item del bot scelto, o di tutti quando non ne è scelto nessuno.
         const orchestratore = quadro?.coda.presente && !quadro.coda.diTutti ? quadro.bot.find((b) => b.nome === quadro?.coda.bot)?.id : undefined
-        const grezza = await leggiCliAGiri(dip, imp.orca, memoria, { tutto, quanti, prioritario: orchestratore ?? imp.codaBot, tuttiGliItem: !imp.codaBot, server: server?.via })
+        const grezza = await leggiCliAGiri(dip, imp.orca, memoria, { tutto, quanti, prioritario: orchestratore ?? imp.codaBot, tuttiGliItem: !imp.codaBot, server: server?.via, sforzi: await etichetteInVista(tutto) })
         itemLetti = new Set(grezza.letti)
         cli = { parte: normaCli(grezza, dip.casa), quando: adesso, errore: null }
       } catch (e) {
@@ -326,6 +331,30 @@ export function avvia(orca: OrcaWorkerApi, dip: Dipendenze = dipendenzeVere()): 
     if (!EDIZIONE.scelteAllaCoda) return caricaBotScelte()
     const b = q.coda.presente ? q.bot.find((x) => x.nome === q.coda.bot) : undefined
     return { id: String(b?.id ?? '').toLowerCase(), nome: q.coda.bot }
+  }
+
+  /**
+   * Piattaforma e modello si vedono sulle schede? Sì, finché nel riquadro «[ prefs ]» non si toglie la spunta: solo
+   * allora `worker-show` non si lancia. Lo storage si legge una volta, poi a ogni giro completo (`rileggi`: il primo e
+   * «refresh») e quando Orca dice che quella chiave è cambiata, se lo dice. Uno storage che non risponde vale sì, come
+   * nel pannello.
+   */
+  let etichette: boolean | undefined
+  async function etichetteInVista(rileggi = false): Promise<boolean> {
+    if (etichette !== undefined && !rileggi) return etichette
+    try {
+      etichette = ((await orca.storage.get(CHIAVE_MODELLI)) as { vedi?: unknown } | null)?.vedi !== false
+    } catch {
+      etichette = true
+    }
+    return etichette
+  }
+  try {
+    ;(orca.storage as { onDidChange?: (fn: (cambio: { key?: string } | null) => void) => unknown }).onDidChange?.((cambio) => {
+      if (!cambio || typeof cambio.key !== 'string' || cambio.key === CHIAVE_MODELLI) etichette = undefined
+    })
+  } catch {
+    // Un Orca senza questo evento: la scelta arriva al prossimo giro completo.
   }
 
   async function caricaBotScelte(): Promise<BotScelte | null> {

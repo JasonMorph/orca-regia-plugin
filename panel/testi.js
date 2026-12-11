@@ -94,7 +94,7 @@ const TESTI = {
     lastWithCli: 'Sub-agents, context and cache show its last data, marked “not updated”. States come from the Orca CLI. No overlaps.',
     lastOnly: 'Everything in the Office is its last data, marked “not updated”. No overlaps.',
     without: {
-      cli: 'States come from the Orca CLI: model, effort, context, cache and sub-agents are missing. No overlaps.',
+      cli: 'States come from the Orca CLI, with the model of orchestration workers: effort, context, cache and sub-agents are missing. No overlaps.',
       api: 'States come from Orca: no context, sub-agents or overlaps.',
       motore: 'No context or overlaps.',
       niente: 'No data on the agents: no context, sub-agents or overlaps.'
@@ -352,6 +352,15 @@ const TESTI = {
     hint: 'Which paired Orca servers to read next to this computer. Nothing is sent to any bot.',
     failed: (reason) => `The paired servers did not change: ${reason}`
   },
+  // The «colors» section of the «[ prefs ]» box: the colour templates of this panel (colors.js).
+  colori: {
+    label: 'Colors',
+    head: 'colors',
+    nomi: { classic: 'Classic', orca: 'Orca', terminal: 'Terminal', contrast: 'High contrast' },
+    brevi: { classic: 'the default', orca: "follows Orca's theme", terminal: 'green on a dark screen', contrast: 'black and white, for bright light' },
+    hint: 'The colours of this panel. Orca follows the light or dark theme of Orca, High contrast too; Terminal stays dark.',
+    failed: (reason) => `The colours did not change: ${reason}`
+  },
   scad: {
     due: (x) => `Due: ${x}`,
     overdueSince: (hm) => `overdue since ${hm}`,
@@ -464,7 +473,7 @@ const TESTI = {
       cliWithLast: 'The state file is not being updated: states come from the Orca CLI. Model, effort, context, cache and sub-agents are the last ones it carried, marked “not updated”; an agent the CLI cannot see keeps its last state, faded.',
       full: {
         motore: 'The bar is the context used out of the model window; it turns amber at 60% and red at 80%. Cache is the time left before it expires. The state file carries model, effort, context and cache only for Claude Code sessions: for other agents they are missing. An agent’s face is derived from its name.',
-        cli: 'The state file is not being updated: states come from the Orca CLI, and model, effort, context, cache and sub-agents are missing.',
+        cli: 'The state file is not being updated: states come from the Orca CLI, with the model of orchestration workers; effort, context, cache and sub-agents are missing.',
         api: 'Neither the state file nor the CLI is answering: only tabs with something in progress show, as Orca reports them.',
         niente: 'No source is answering.'
       }
@@ -595,6 +604,24 @@ const TESTI = {
     questionChanged: 'This question has just changed: nothing was sent. Look at the card again.',
     workerSlow: 'the worker took too long. Check the chat before trying again: the choice may have reached it.',
     workerNoAnswer: (codice) => `the worker did not answer (${codice}). Check the chat before trying again: the choice may have reached it.`
+  },
+
+  // What an agent runs on: platform and model (models.js), and the panel preferences for it.
+  // The «[ prefs ]» button in the top bar and its box (prefs.js): one section per subject.
+  prefs: {
+    button: '[ prefs ]',
+    title: 'Panel preferences'
+  },
+  modelli: {
+    effort: (x) => `effort ${x}`,
+    prefsHead: 'platform and model',
+    show: 'show on cards and tooltips',
+    form: 'label',
+    short: 'short',
+    shortEg: 'Claude · Opus 5.5',
+    long: 'long',
+    longEg: 'Claude Code · claude-opus-5-5 · effort xhigh',
+    where: 'Saved in the storage of the plugin. Model and effort come from Orca for orchestration workers, and from the optional state file for the rest; when neither says, the label shows the platform alone. The effort shows in the long label and in tooltips.'
   }
 }
 
