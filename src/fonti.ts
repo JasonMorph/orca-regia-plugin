@@ -885,6 +885,11 @@ export function tipoImmagine(nome: string, b: Uint8Array): { mime: string; inter
   return null
 }
 
+const stessoPercorso = (a: string, b: string): boolean =>
+  process.platform === 'win32'
+    ? a.replace(/\\/g, '/') === b.replace(/\\/g, '/')
+    : a === b
+
 /**
  * L'immagine di un bot che in Orca ha un avatar caricato: `avatar.png` nella sua casa e, solo se manca o
  * non è buono, pfp.png, pfp.svg, pfp.jpg. Vale il primo che è un file normale, non vuoto, fino a 1 MB, e
@@ -901,7 +906,7 @@ export async function leggiPfp(dip: Dipendenze, radiceVera: string, casa: string
       const percorso = `${radiceVera}/${casa}/${nome}`
       const s = await dip.stato(percorso)
       if (!s.file || s.byte < 1 || s.byte > MASSIMO_PFP) continue
-      if ((await dip.vero(percorso)) !== percorso) continue
+      if (!stessoPercorso(await dip.vero(percorso), percorso)) continue
       const impronta = `${chiave ? chiave + ':' : ''}${nome}:${s.byte}:${s.modificato}`
       if (prima?.impronta === impronta) return prima
       const byte = await dip.leggiByte(percorso, MASSIMO_PFP)
@@ -1116,7 +1121,7 @@ export async function leggiRegistro(dip: Dipendenze, nome: string, cartella = SA
     const percorso = `${radice}/${nome}`
     const s = await dip.stato(percorso)
     if (!s.file || s.byte > MASSIMO_REGISTRO) return null
-    if ((await dip.vero(percorso)) !== percorso) return null
+    if (!stessoPercorso(await dip.vero(percorso), percorso)) return null
     return new TextDecoder().decode(await dip.leggiByte(percorso, MASSIMO_REGISTRO))
   } catch {
     return null

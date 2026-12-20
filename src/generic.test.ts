@@ -4,7 +4,7 @@
 import { afterEach, assert, mockHost, mountWorker, test } from 'orca/testing'
 import { readFileSync } from 'node:fs'
 import { BOTS, HOME, demoCli, demoHomes, demoSandbox, demoState } from '../demo/demo.mjs'
-import { argomentiDi, argomentiSforzo, cliDiLinux, cliDiWindows, COMANDI, envPerLaCli, eseguibileBuono, eseguibiliCli, leggiCliAGiri, leggiMascotta, leggiSandbox, mascotteOrca, memoriaCli, ORCA_APP, RIPROVA_BOT_MS, RIPROVA_SERVER_MS, MASSIMO_SFORZI, RIPROVA_SFORZO_MS, SCADENZA_SFORZO_MS, SFORZI_INSIEME, type Dipendenze, type Posto } from './fonti'
+import { argomentiDi, argomentiSforzo, cliDiLinux, cliDiWindows, COMANDI, envPerLaCli, eseguibileBuono, eseguibiliCli, leggiCliAGiri, leggiMascotta, leggiPfp, leggiRegistro, leggiSandbox, mascotteOrca, memoriaCli, ORCA_APP, RIPROVA_BOT_MS, RIPROVA_SERVER_MS, MASSIMO_SFORZI, RIPROVA_SFORZO_MS, SCADENZA_SFORZO_MS, SFORZI_INSIEME, type Dipendenze, type Posto } from './fonti'
 import { componi, componiCoda, leggiTitolo, normaCli, normaMotore, normaSandbox, offertaCreaBot, orchestratoreTra, ordinaProgetti, proveFinite, serverDi, testoAvviso, voceBarra } from './norma'
 import { impostazioniDa, NEUTRE, NOME, type Opzioni } from './opzioni'
 import { avvia, deactivate, GIRO_A_RIPOSO_MS, GIRO_CLI_MS } from './worker'
@@ -2664,4 +2664,28 @@ test('with platform and model hidden in [ prefs ], no worker-show is launched; s
   await worker.request('regia.aggiorna')
   await sfoga()
   assert.deepEqual([...mostrati(f.lanci)].sort(), [...DISPATCH_DEMO].sort())
+})
+
+test('leggiPfp and leggiRegistro treat backslashes as separators only on Windows', async () => {
+  const png = new Uint8Array(33)
+  png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+  png[25] = 6 // RGBA
+  const f = finte()
+  const windows = process.platform === 'win32'
+  const radice = windows ? 'C:\\Users\\alice' : '/x/a\\b'
+  f.dip.stato = async () => ({ file: true, byte: png.length, modificato: 100 })
+  f.dip.leggiByte = async () => png
+  f.dip.vero = async (p) => {
+    if (p.endsWith('/registri')) return p
+    if (p.includes('/escape/')) return radice + '/outside/avatar.png'
+    return windows ? p.replace(/\//g, '\\') : p.replace(/\\/g, '/')
+  }
+  const foto = await leggiPfp(f.dip, radice, 'echo', 'upload:abc')
+  if (windows) assert.ok(foto && foto.url.startsWith('data:image/png;base64,'))
+  else assert.equal(foto, null)
+  assert.equal(await leggiPfp(f.dip, radice, 'escape', 'upload:abc'), null)
+
+  f.dip.leggiByte = async () => new TextEncoder().encode('log line\n')
+  const log = await leggiRegistro(f.dip, 'run1.log', radice)
+  assert.equal(log, windows ? 'log line\n' : null)
 })
